@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EuroMotor Quiz - Arcade Educativo</title>
+    <style>
+        :root {
+            --eu-blue: #003399;
+            --eu-yellow: #FFCC00;
+            --dark-bg: #0a192f;
+            --card-bg: rgba(255, 255, 255, 0.1);
+            --success: #2ecc71;
+            --error: #e74c3c;
+            --text: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: radial-gradient(circle at 20% 30%, rgba(0, 51, 153, 0.4) 0%, transparent 50%),
+                              radial-gradient(circle at 80% 70%, rgba(255, 204, 0, 0.1) 0%, transparent 50%);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        /* Estrellas de fondo estilo UE */
+        .eu-star {
+            position: absolute;
+            color: var(--eu-yellow);
+            font-size: 1.5rem;
+            opacity: 0.3;
+            animation: pulse 3s infinite ease-in-out;
+            pointer-events: none;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.2; }
+            50% { transform: scale(1.3); opacity: 0.6; }
+        }
+
+        /* Pantallas del Juego */
+        .screen {
+            display: none;
+            background: rgba(13, 27, 42, 0.85);
+            border: 3px solid var(--eu-blue);
+            border-radius: 20px;
+            padding: 40px 30px;
+            box-shadow: 0 0 30px rgba(0, 51, 153, 0.5), inset 0 0 15px rgba(255, 204, 0, 0.2);
+            backdrop-filter: blur(10px);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Títulos y Textos */
+        h1 {
+            font-size: 3rem;
+            color: var(--text);
+            text-shadow: 0 0 10px var(--eu-blue), 0 0 20px var(--eu-yellow);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        h1 span {
+            color: var(--eu-yellow);
+        }
+
+        p.subtitle {
+            font-size: 1.2rem;
+            color: #a0aec0;
+            margin-bottom: 30px;
+        }
+
+        /* Botones */
+        .btn {
+            background: linear-gradient(135deg, var(--eu-blue), #002266);
+            color: white;
+            border: 2px solid var(--eu-yellow);
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            margin: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 0 20px var(--eu-yellow);
+            background: linear-gradient(135deg, #0044cc, var(--eu-blue));
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        /* Selección de dificultad */
+        .difficulty-container {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn-easy { border-color: #2ecc71; }
+        .btn-easy:hover { box-shadow: 0 0 20px #2ecc71; }
+        .btn-expert { border-color: #e74c3c; }
+        .btn-expert:hover { box-shadow: 0 0 20px #e74c3c; }
+
+        /* HUD / Marcadores */
+        .hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px dashed rgba(255, 255, 255, 0.2);
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .hud-item {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 8px 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .timer-flash {
+            animation: flash red 0.5s infinite alternate;
+        }
+
+        @keyframes flash {
+            from { color: white; }
+            to { color: var(--error); transform: scale(1.1); }
+        }
+
+        /* Contenedor de la Pregunta */
+        .question-media {
+            width: 100%;
+            max-height: 250px;
+            border-radius: 12px;
+            object-fit: cover;
+            margin-bottom: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.5);
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            margin-bottom: 25px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+
+        /* Opciones de respuesta */
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: 1fr;
+            }
+            h1 { font-size: 2rem; }
+        }
+
+        .option-btn {
+            background: var(--card-bg);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: var(--text);
+            padding: 15px;
+            font-size: 1.1rem;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 60px;
+        }
+
+        .option-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--eu-yellow);
+            transform: scale(1.02);
+        }
+
+        .option-btn.correct {
+            background-color: var(--success) !important;
+            border-color: #27ae60 !important;
+            color: white;
+            animation: bounce 0.4s ease;
+        }
+
+        .option-btn.wrong {
+            background-color: var(--error) !important;
+            border-color: #c0392b !important;
+            color: white;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Pantalla Final */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat-card p:first-child {
+            font-size: 0.9rem;
+            color: #a0aec0;
+            text-transform: uppercase;
+        }
+
+        .stat-card p:last-child {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: var(--eu-yellow);
+        }
+
+        .feedback-msg {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin: 20px 0;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="eu-star" style="top: 10%; left: 15%;">★</div>
+    <div class="eu-star" style="top: 15%; right: 20%;">★</div>
+    <div class="eu-star" style="bottom: 20%; left: 25%;">★</div>
+    <div class="eu-star" style="bottom: 15%; right: 15%;">★</div>
+
+    <div class="container">
+        
+        <div id="start-screen" class="screen active">
+            <h1>EuroMotor <span>Quiz</span></h1>
+            <p class="subtitle">El gran desafío del automovilismo y el motor europeo</p>
+            <p style="margin-bottom: 20px;">Demuestra cuánto sabes sobre circuitos, marcas históricas, bólidos de F1 y geografía del motor de la Unión Europea.</p>
+            <div class="difficulty-container">
+                <button class="btn btn-easy" onclick="startGame('easy')">Modo Fácil</button>
+                <button class="btn btn-expert" onclick="startGame('expert')">Modo Experto</button>
+            </div>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div class="hud">
+                <div class="hud-item">Pregunta: <span id="current-question-num">1</span>/10</div>
+                <div class="hud-item">Tiempo: <span id="timer">30</span>s</div>
+                <div class="hud-item">Puntos: <span id="score">0</span></div>
+            </div>
+
+            <img id="question-image" class="question-media" src="" alt="EuroMotor Quiz">
+            <div id="question-text" class="question-text">Cargando pregunta...</div>
+
+            <div id="options-container" class="options-grid">
+                </div>
+        </div>
+
+        <div id="end-screen" class="screen">
+            <h1>¡Carrera <span>Terminada</span>!</h1>
+            <div id="feedback-message" class="feedback-msg">¡Buen trabajo en la pista!</div>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <p>Puntuación Final</p>
+                    <p id="final-score">0</p>
+                </div>
+                <div class="stat-card">
+                    <p>Precisión</p>
+                    <p id="accuracy">0%</p>
+                </div>
+                <div class="stat-card">
+                    <p>Aciertos / Errores</p>
+                    <p><span id="correct-count" style="color:#2ecc71;">0</span> / <span id="wrong-count" style="color:#e74c3c;">0</span></p>
+                </div>
+                <div class="stat-card">
+                    <p>Tiempo Total</p>
+                    <p id="total-time">0s</p>
+                </div>
+            </div>
+
+            <button class="btn" onclick="restartGame()">Volver a Jugar</button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE PREGUNTAS ---
+        const questions = {
+            easy: [
+                {
+                    text: "¿De qué país de la Unión Europea es originaria la mítica escudería Ferrari?",
+                    image: "https://images.unsplash.com/photo-1583121274602-3e2820c69888?auto=format&fit=crop&w=800&q=80",
+                    options: ["Francia", "Italia", "España", "Alemania"],
+                    answer: 1,
+                    type: "multiple"
+                },
+                {
+                    text: "¿Qué bandera pertenece a Alemania, el país de marcas como Porsche y Mercedes-Benz?",
+                    image: "https://images.unsplash.com/photo-1599731485669-d67b72db77aa?auto=format&fit=crop&w=800&q=80",
+                    options: ["🇩🇪 Alemania", "🇫🇷 Francia", "🇧🇪 Bélgica", "🇮🇹 Italia"],
+                    answer: 0,
+                    type: "bandera"
+                },
+                {
+                    text: "El histórico circuito de Monza es conocido como el 'Templo de la Velocidad'. ¿En qué país está?",
+                    image: "https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?auto=format&fit=crop&w=800&q=80",
+                    options: ["España", "Mónaco", "Italia", "Austria"],
+                    answer: 2,
+                    type: "circuito"
+                },
+                {
+                    text: "Verdadero o Falso: El logotipo de la marca alemana BMW incluye los colores azul y blanco inspirados en la bandera del estado de Baviera.",
+                    image: "https://images.unsplash.com/photo-1617814076367-b759c7d7e738?auto=format&fit=crop&w=800&q=80",
+                    options: ["Verdadero", "Falso"],
+                    answer: 0,
+                    type: "tf"
+                },
+                {
+                    text: "¿Cuál de estos logotipos e identidades corresponde a la marca francesa del rombo?",
+                    image: "https://images.unsplash.com/photo-1605559424843-9e4c228bf1c2?auto=format&fit=crop&w=800&q=80",
+                    options: ["Fiat", "Renault", "Peugeot", "Citroën"],
+                    answer: 1,
+                    type: "marca"
+                },
+                {
+                    text: "¿En qué país de la Unión Europea se disputa cada año la famosa carrera de resistencia de 'Las 24 Horas de Le Mans'?",
+                    image: "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80",
+                    options: ["Alemania", "Bélgica", "Francia", "Portugal"],
+                    answer: 2,
+                    type: "carrera"
+                },
+                {
+                    text: "¿A qué país de la UE pertenece este vehículo icónico de la historia urbana automovilística, el SEAT 600?",
+                    image: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?auto=format&fit=crop&w=800&q=80",
+                    options: ["España", "Italia", "Francia", "Grecia"],
+                    answer: 0,
+                    type: "mapa-identificacion"
+                },
+                {
+                    text: "Verdadero o Falso: Los coches de Fórmula 1 tienen un volante circular exactamente igual al de los coches de calle cotidianos.",
+                    image: "https://images.unsplash.com/photo-1562591176-b60b297b98f6?auto=format&fit=crop&w=800&q=80",
+                    options: ["Verdadero", "Falso"],
+                    answer: 1,
+                    type: "tf"
+                },
+                {
+                    text: "¿Qué famoso piloto español de la Unión Europea ha ganado 2 campeonatos del mundo de Fórmula 1?",
+                    image: "https://images.unsplash.com/photo-1552664730-d307ca884978?auto=format&fit=crop&w=800&q=80",
+                    options: ["Carlos Sainz", "Fernando Alonso", "Pedro de la Rosa", "Marc Gené"],
+                    answer: 1,
+                    type: "f1"
+                },
+                {
+                    text: "Relaciona el coche: ¿A qué marca premium europea pertenece el mítico modelo deportivo de altas prestaciones 'Golf GTI'?",
+                    image: "https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=800&q=80",
+                    options: ["Volkswagen", "Opel", "Audi", "BMW"],
+                    answer: 0,
+                    type: "relacionar"
+                }
+            ],
+            expert: [
+                {
+                    text: "¿En qué país se ubica el temido y largo trazado norte de Nürburgring (Nordschleife), apodado el 'Infierno Verde'?",
+                    image: "https://images.unsplash.com/photo-1547949003-9792a18a2601?auto=format&fit=crop&w=800&q=80",
+                    options: ["Austria", "Bélgica", "Alemania", "Países Bajos"],
+                    answer: 2,
+                    type: "circuito"
+                },
+                {
+                    text: "¿Qué marca de superdeportivos, fundada en Suecia, es conocida por romper récords mundiales de velocidad con coches como el Jesko?",
+                    image: "https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=800&q=80",
+                    options: ["Koenigsegg", "Pagani", "Bugatti", "Zenvo"],
+                    answer: 0,
+                    type: "marca"
+                },
+                {
+                    text: "El circuito de Spa-Francorchamps destaca por su famosa y peligrosa curva en subida llamada 'Eau Rouge'. ¿En qué país europeo se encuentra?",
+                    image: "https://images.unsplash.com/photo-1514565131-fce0801e5785?auto=format&fit=crop&w=800&q=80",
+                    options: ["Luxemburgo", "Bélgica", "Países Bajos", "Francia"],
+                    answer: 1,
+                    type: "circuito"
+                },
+                {
+                    text: "Verdadero o Falso: Aunque es una marca icónica de la cultura de bólidos franceses de altísimo lujo, Bugatti fabrica actualmente sus hiperdeportivos en la región de Alsacia (Molsheim).",
+                    image: "https://images.unsplash.com/photo-1600706432502-75a0e2b42911?auto=format&fit=crop&w=800&q=80",
+                    options: ["Verdadero", "Falso"],
+                    answer: 0,
+                    type: "tf"
+                },
+                {
+                    text: "Identifica la bandera del país de procedencia de la histórica escudería Minardi de F1, conocida hoy como Racing Bulls (y antes AlphaTauri/Toro Rosso).",
+                    image: "https://images.unsplash.com/photo-1594470117722-de4b9a02ebed?auto=format&fit=crop&w=800&q=80",
+                    options: ["🇮🇹 Italia", "🇫🇷 Francia", "🇦🇹 Austria", "🇲🇨 Mónaco"],
+                    answer: 0,
+                    type: "bandera"
+                },
+                {
+                    text: "¿Qué fabricante checo de la Unión Europea, fundado en 1895, compite con gran éxito histórico en el Campeonato Mundial de Rally (WRC)?",
+                    image: "https://images.unsplash.com/photo-1606016159991-dfe4f2746ad5?auto=format&fit=crop&w=800&q=80",
+                    options: ["Dacia", "Skoda", "Saab", "Lada"],
+                    answer: 1,
+                    type: "marca"
+                },
+                {
+                    text: "¿Qué país de la UE vio nacer al tetracampeón del mundo de Fórmula 1 Alain Prost, apodado 'El Profesor'?",
+                    image: "https://images.unsplash.com/photo-1560253023-3ec5d502959f?auto=format&fit=crop&w=800&q=80",
+                    options: ["Bélgica", "Francia", "Austria", "Alemania"],
+                    answer: 1,
+                    type: "f1"
+                },
+                {
+                    text: "¿Cuál de estos países alberga el Circuito de Zandvoort, que regresó con fuerza al calendario europeo moderno de F1?",
+                    image: "https://images.unsplash.com/photo-1518983812114-df7e45269750?auto=format&fit=crop&w=800&q=80",
+                    options: ["Dinamarca", "Suecia", "Países Bajos", "Polonia"],
+                    answer: 2,
+                    type: "mapa-identificacion"
+                },
+                {
+                    text: "Relaciona el bólido: El superdeportivo eléctrico contemporáneo 'Rimac Nevera' es diseñado y fabricado en qué país miembro de la Unión Europea?",
+                    image: "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
+                    options: ["Croacia", "Eslovenia", "Eslovaquia", "Hungría"],
+                    answer: 0,
+                    type: "relacionar"
+                },
+                {
+                    text: "Verdadero o Falso: El legendario circuito urbano de carreras de la UE, el Circuito del Jarama, se localiza en los alrededores de París.",
+                    image: "https://images.unsplash.com/photo-1551524559-8af4e6624178?auto=format&fit=crop&w=800&q=80",
+                    options: ["Verdadero", "Falso"],
+                    answer: 1,
+                    type: "tf"
+                }
+            ]
+        };
+
+        // --- VARIABLES DE ESTADO ---
+        let currentDifficulty = 'easy';
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+        let timerInterval;
+        let timeRemaining = 0;
+        let totalSecondsElapsed = 0;
+        let globalTimerInterval;
+        let canAnswer = true;
+
+        // --- MOTOR DE AUDIO SINTETIZADO (Sintetizador de sonido Arcade) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            // Asegurar inicialización por políticas de navegador
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.1); // E5
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.3);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.2);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.25);
+            } else if (type === 'click') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.05);
+            }
+        }
+
+        // --- LÓGICA DE FLUJO DEL JUEGO ---
+        function startGame(difficulty) {
+            playSound('click');
+            currentDifficulty = difficulty;
+            currentQuestionIndex = 0;
+            score = 0;
+            correctAnswers = 0;
+            wrongAnswers = 0;
+            totalSecondsElapsed = 0;
+
+            document.getElementById('start-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            
+            // Iniciar contador de tiempo global de la partida
+            globalTimerInterval = setInterval(() => {
+                totalSecondsElapsed++;
+            }, 1000);
+
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            canAnswer = true;
+            const timerEl = document.getElementById('timer');
+            timerEl.classList.remove('timer-flash');
+            
+            // Ajustar tiempo según dificultad
+            timeRemaining = currentDifficulty === 'easy' ? 30 : 15;
+            timerEl.textContent = timeRemaining;
+
+            // Actualizar HUD
+            document.getElementById('current-question-num').textContent = currentQuestionIndex + 1;
+            document.getElementById('score').textContent = score;
+
+            // Datos de la pregunta actual
+            const qData = questions[currentDifficulty][currentQuestionIndex];
+            document.getElementById('question-text').textContent = qData.text;
+            document.getElementById('question-image').src = qData.image;
+
+            // Renderizar Opciones
+            const optionsContainer = document.getElementById('options-container');
+            optionsContainer.innerHTML = '';
+
+            qData.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.classList.add('option-btn');
+                button.textContent = option;
+                button.onclick = () => checkAnswer(index, button);
+                optionsContainer.appendChild(button);
+            });
+
+            // Iniciar cuenta atrás de la pregunta
+            clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeRemaining--;
+                timerEl.textContent = timeRemaining;
+
+                if (timeRemaining <= 5) {
+                    timerEl.classList.add('timer-flash');
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    autoTimeout();
+                }
+            }, 1000);
+        }
+
+        function checkAnswer(selectedIndex, clickedButton) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            clearInterval(timerInterval);
+
+            const qData = questions[currentDifficulty][currentQuestionIndex];
+            const optionsButtons = document.querySelectorAll('.option-btn');
+
+            if (selectedIndex === qData.answer) {
+                // Respuesta Correcta
+                clickedButton.classList.add('correct');
+                playSound('correct');
+                correctAnswers++;
+                // Puntos proporcionales al tiempo restante
+                score += 100 + (timeRemaining * 5);
+            } else {
+                // Respuesta Incorrecta
+                clickedButton.classList.add('wrong');
+                optionsButtons[qData.answer].classList.add('correct'); // Resaltar correcta
+                playSound('wrong');
+                wrongAnswers++;
+            }
+
+            document.getElementById('score').textContent = score;
+
+            // Esperar transición visual antes de pasar a la siguiente pregunta
+            setTimeout(() => {
+                nextQuestion();
+            }, 1500);
+        }
+
+        function autoTimeout() {
+            if (!canAnswer) return;
+            canAnswer = false;
+            wrongAnswers++;
+            playSound('wrong');
+
+            const qData = questions[currentDifficulty][currentQuestionIndex];
+            const optionsButtons = document.querySelectorAll('.option-btn');
+            
+            // Mostrar cuál era la respuesta correcta
+            if(optionsButtons[qData.answer]) {
+                optionsButtons[qData.answer].classList.add('correct');
+            }
+
+            setTimeout(() => {
+                nextQuestion();
+            }, 1500);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 10) {
+                loadQuestion();
+            } else {
+                endGame();
+            }
+        }
+
+        function endGame() {
+            clearInterval(globalTimerInterval);
+            document.getElementById('game-screen').classList.remove('active');
+            document.getElementById('end-screen').classList.add('active');
+
+            // Calcular Estadísticas
+            const accuracy = Math.round((correctAnswers / 10) * 100);
+            
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('accuracy').textContent = accuracy + '%';
+            document.getElementById('correct-count').textContent = correctAnswers;
+            document.getElementById('wrong-count').textContent = wrongAnswers;
+            document.getElementById('total-time').textContent = totalSecondsElapsed + 's';
+
+            // Mensaje personalizado final
+            let message = "";
+            if (accuracy >= 90) {
+                message = "🏆 ¡Eres una Leyenda del Motor Europeo! Conducción perfecta.";
+            } else if (accuracy >= 60) {
+                message = "🏎️ ¡Gran carrera! Tienes un excelente conocimiento de la pista.";
+            } else {
+                message = "🔧 ¡Buen intento! Pasa por boxes para repasar y vuelve a intentarlo.";
+            }
+            document.getElementById('feedback-message').textContent = message;
+        }
+
+        function restartGame() {
+            playSound('click');
+            document.getElementById('end-screen').classList.remove('active');
+            document.getElementById('start-screen').classList.add('active');
+        }
+    </script>
+</body>
+</html>
